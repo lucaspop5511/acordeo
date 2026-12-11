@@ -1,0 +1,64 @@
+[
+  {
+    "id": "bunatatea-ta",
+    "title": "Bunătatea Ta",
+    "subtitle": "Goodness of God",
+    "key": "A",
+    "arrangements": [
+      {
+        "name": "Clasic",
+        "key": "A",
+        "file": "bunatatea-ta/default.txt"
+      },
+      {
+        "name": "Israel & New Breed",
+        "key": "Bb",
+        "file": "bunatatea-ta/israel-new-breed.txt"
+      },
+      {
+        "name": "Bethel Music — demo",
+        "key": "A",
+        "file": "bunatatea-ta/bethel-music.txt"
+      }
+    ]
+  },
+  {
+    "id": "cantec-demo",
+    "title": "Cântare demonstrativă",
+    "subtitle": "Exemplu ChordPro",
+    "key": "C",
+    "arrangements": [
+      {
+        "name": "BBSO",
+        "key": "C",
+        "file": "cantec-demo/default.txt"
+      }
+    ]
+  },
+  {
+    "id": "harul-tau",
+    "title": "Harul Tău — demo",
+    "subtitle": "Exemplu de modulație",
+    "key": "D",
+    "arrangements": [
+      {
+        "name": "Harvest",
+        "key": "D",
+        "file": "harul-tau/default.txt"
+      }
+    ]
+  },
+  {
+    "id": "lumina",
+    "title": "Lumina — demo",
+    "subtitle": "Exemplu de acorduri",
+    "key": "G",
+    "arrangements": [
+      {
+        "name": "Jubilosos",
+        "key": "G",
+        "file": "lumina/default.txt"
+      }
+    ]
+  }
+]
