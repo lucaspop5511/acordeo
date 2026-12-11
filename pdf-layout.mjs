@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-const section=/^(INTRO|VERSE|CHORUS|BRIDGE|OUTRO|PRE[ -]?CHORUS|INTERLUDE|TAG|STROFA|REFREN|PUNTE)(\s*\d+)?$/i;
+const section=/^(INTRO|VERSE|CHORUS|BRIDGE|OUTRO|PRE[ -]?CHORUS|POST[ -]?CHORUS|INTERLUDE|TAG|STROFA|REFREN|PUNTE|TURN|MODIF\. BRIDGE)(\s*(?:X\s*)?\d+)?$/i;
 const chordOnly=/^\[?[A-G][#b]?(?:m|maj|min|dim|aug|sus|add|\d|\+|°)*(?:\/[A-G][#b]?)?\]?$/i;
 export function makePDF({title,entries,collection=false,fontData,transpose,color='#3a9693',lyrics=false,fontSize=18}){
  const doc=new jsPDF({unit:'mm',format:'a4',compress:true,putOnlyUsedFonts:true});
@@ -40,7 +40,7 @@ export function makePDF({title,entries,collection=false,fontData,transpose,color
    }
    if(used)y+=full;
   }
-  for(const raw of e.arrangement.lines||[]){const t=raw.trim();if(!t){y+=3;continue}const match=t.match(/^TRANSPOSE\s+([+-]?\d+)$/i);if(match){mod+=Number(match[1]);if(!lyrics){need(10);txt('Modulație '+match[1]+' semitonuri',M,y,9,teal);y+=9}continue}
+  for(const raw of e.arrangement.lines||[]){const t=raw.trim();if(t==='PAGE_BREAK'){next();continue}if(!t){y+=3;continue}const match=t.match(/^TRANSPOSE(?:\s+KEY)?\s+([+-]?\d+)$/i);if(match){mod+=Number(match[1]);if(!lyrics){need(10);txt('Modulație '+match[1]+' semitonuri',M,y,9,teal);y+=9}continue}
    if(section.test(t)){need(15);y+=3;txt(t,M,y,10,teal);y+=8;continue}
    const chordTokens=t.split(/[\s–—-]+/).filter(Boolean);
    if(chordTokens.length&&chordTokens.every(x=>chordOnly.test(x))){if(!lyrics){need(9);renderLine(chordTokens.map(c=>[tr(c.replace(/[\[\]]/g,'')),'   ']));}continue}

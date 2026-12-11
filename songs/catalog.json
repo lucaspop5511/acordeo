@@ -1,63 +1,66 @@
 [
   {
-    "id": "bunatatea-ta",
-    "title": "Bunătatea Ta",
-    "subtitle": "Goodness of God",
-    "key": "A",
-    "arrangements": [
-      {
-        "name": "Clasic",
-        "key": "A",
-        "file": "bunatatea-ta/default.txt"
-      },
-      {
-        "name": "Israel & New Breed",
-        "key": "Bb",
-        "file": "bunatatea-ta/israel-new-breed.txt"
-      },
-      {
-        "name": "Bethel Music — demo",
-        "key": "A",
-        "file": "bunatatea-ta/bethel-music.txt"
-      }
-    ]
-  },
-  {
-    "id": "cantec-demo",
-    "title": "Cântare demonstrativă",
-    "subtitle": "Exemplu ChordPro",
-    "key": "C",
-    "arrangements": [
-      {
-        "name": "BBSO",
-        "key": "C",
-        "file": "cantec-demo/default.txt"
-      }
-    ]
-  },
-  {
-    "id": "harul-tau",
-    "title": "Harul Tău — demo",
-    "subtitle": "Exemplu de modulație",
+    "id": "amagire",
+    "title": "Amăgire",
+    "subtitle": "Spune-mi de ce tot alergi",
     "key": "D",
     "arrangements": [
       {
-        "name": "Harvest",
+        "name": "Clasic",
         "key": "D",
-        "file": "harul-tau/default.txt"
+        "file": "amagire/default.txt"
       }
     ]
   },
   {
-    "id": "lumina",
-    "title": "Lumina — demo",
-    "subtitle": "Exemplu de acorduri",
+    "id": "bun",
+    "title": "Bun",
+    "subtitle": "Gustați și vedeți",
     "key": "G",
     "arrangements": [
       {
-        "name": "Jubilosos",
+        "name": "Teo Family & Beniamin Palincas",
         "key": "G",
-        "file": "lumina/default.txt"
+        "file": "bun/teo-family-beniamin-palincas.txt"
+      }
+    ]
+  },
+  {
+    "id": "ca-un-copil",
+    "title": "Ca un Copil",
+    "subtitle": "Vreau sufletul să mi-l înalț",
+    "key": "C",
+    "arrangements": [
+      {
+        "name": "Clasic",
+        "key": "C",
+        "file": "ca-un-copil/default.txt"
+      }
+    ]
+  },
+  {
+    "id": "din-tine-am-venit-iubire",
+    "title": "Din Tine am venit iubire",
+    "subtitle": "O, iubire",
+    "key": "Cm",
+    "arrangements": [
+      {
+        "name": "Clasic",
+        "key": "Cm",
+        "file": "din-tine-am-venit-iubire/default.txt"
+      }
+    ]
+  },
+  {
+    "id": "eu-zic-isus",
+    "title": "Eu zic Isus",
+    "subtitle": "I speak Jesus",
+    "key": "E",
+    "arrangements": [
+      {
+        "name": "The Brooklyn Tabernacle Choir",
+        "key": "E",
+        "file": "eu-zic-isus/brooklyn-tabernacle-choir.txt"
       }
     ]
   }
