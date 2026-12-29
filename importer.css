@@ -14,3 +14,4 @@
 .pco pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .pco summary{cursor:pointer}
 .pco .sheet{margin:20px 0;padding:16px 0;border-block:1px solid var(--line)}
+.pco textarea,.pco details pre{display:block;width:100%;margin:10px 0;padding:12px;border:1px solid #a7bfbc;border-radius:8px;font:15px/1.55 monospace;white-space:pre;overflow:auto;tab-size:8;resize:vertical}

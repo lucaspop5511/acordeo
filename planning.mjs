@@ -15,7 +15,7 @@ export function chartLines(raw) {
   });
 }
 export function hasChords(raw) {
-  return /\[[A-G][#b]?(?:m|maj|min|dim|aug|add|sus|no|alt|[0-9#+b°ø(),/A-G-])*\]/.test(raw);
+  return /\[[A-G][#b]?(?:m|M|Maj|Δ|maj|min|dim|aug|add|sus|no|alt|[0-9#+b°ø(),/A-G-])*\]/.test(raw);
 }
 export function prepare(input,catalog) {
   const {song,arr,target}=input;
@@ -37,4 +37,50 @@ export function prepare(input,catalog) {
     pcoSong:song.id,arrangements:[...(existing?.arrangements||[]),{name:arr.name,key:arr.key,file,pcoArrangement:arr.id}]};
   const raw='{ '+record.title+'; '+(record.subtitle||'')+'; '+arr.key+'; }\n'+chartLines(arr.chart).join('\n');
   return {file,raw,catalog:existing?catalog.map(s=>s===existing?record:s):[record,...catalog]};
+}
+
+// A legacy chord row must consist entirely of chord symbols and separators.
+// Keep section boundaries and instrumental bars separate from the next lyric.
+const symbol=/^[A-G][#b]?(?:(?:maj|Maj|M|min|m|dim|aug|add|sus|no|alt|[0-9#+b°ø(),Δ-])*(?:\/\d+)?)(?:\/[A-G][#b]?)?$/;
+const boundary=/^(?:INTRO|VERSE|CHORUS|BRIDGE|OUTRO|PRE[ -]?CHORUS|POST[ -]?CHORUS|INTERLUDE|TAG|STROF[ĂA]|REFREN|PUNTE|TURN|SOLO|INSTRUMENTAL|ENDING|VAMP|FINAL|TRANSPOSE|PAGE_BREAK|MODULAȚIE|V\d+|C\d+)(?:\s|:|$)|^[{[(#]/i;
+function columns(line){
+  let out='';
+  for(const char of line.normalize('NFC')) out+=char==='\t'?' '.repeat(8-out.length%8):char;
+  return out;
+}
+function row(line){
+  const marks=[];
+  for(const m of line.matchAll(/[^\s|:–—]+/g)){
+    const chord=m[0].replaceAll('♯','#').replaceAll('♭','b');
+    if(/^[-./%]+$/.test(chord))continue;
+    if(!symbol.test(chord))return [];
+    marks.push({chord,col:m.index});
+  }
+  return marks;
+}
+export function convertChart(raw){
+  const lines=raw.replace(/^\uFEFF/,'').split(/\r\n?|\n/);
+  const out=[];
+  let pairs=0,standalone=0;
+  for(let i=0;i<lines.length;i++){
+    const current=columns(lines[i]),marks=row(current);
+    if(!marks.length){out.push(lines[i]);continue}
+    const next=columns(lines[i+1]||'');
+    if(!/\p{L}/u.test(next)||boundary.test(next.trim())||row(next).length||
+       hasChords(next)||/[|:%–—]|(?:^|\s)[./-]+(?:\s|$)/.test(current)){
+      let bar=current;
+      for(const {chord,col} of marks.reverse())bar=bar.slice(0,col)+'['+chord+']'+bar.slice(col+chord.length);
+      out.push(bar);standalone++;continue;
+    }
+    let text='',last=0;
+    for(const {chord,col} of marks){
+      let pos=Math.min(col,next.length);
+      while(pos<next.length && /\s/.test(next[pos]))pos++;
+      text+=next.slice(last,pos)+'['+chord+']';
+      last=pos;
+    }
+    out.push(text+next.slice(last));pairs++;i++;
+  }
+  const format=pairs?'Acorduri deasupra versurilor':standalone?'Acorduri pe rând separat':hasChords(raw)?'ChordPro':'De verificat';
+  return {chart:out.join('\n'),format,pairs};
 }

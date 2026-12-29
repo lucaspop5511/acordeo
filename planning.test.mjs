@@ -36,3 +36,27 @@ test('Reject missing configuration, wrong access and invalid requests',async()=>
  req.headers.authorization='Bearer '+process.env.ACORDEO_IMPORT_KEY;
  req.body={song:'../other'};await handler(req,res);assert.equal(res.code,400);
 });
+import {convertChart} from './planning.mjs';
+test('legacy rows align by column and retain syllables and slash chords',()=>{
+ const source='VERSE 1\r\nD    G/B   Am7\r\nCânt astăzi iar';
+ const result=convertChart(source);
+ assert.equal(result.chart,'VERSE 1\n[D]Cânt [G/B]astăzi [Am7]iar');
+ assert.equal(result.pairs,1);
+ assert.equal(convertChart('  E\nÎnalt').chart,'În[E]alt');
+ assert.equal(convertChart('Am\nAcum').chart,'[Am]Acum');
+});
+test('mixed charts keep existing brackets and separate instrumental passages',()=>{
+ const result=convertChart('INTRO\nD - G/B\nVERSE 1\n[D]Cânt\nG      A\nAstăzi iar\n\nBm\nCHORUS\n[D]Da');
+ assert.equal(result.chart,'INTRO\n[D] - [G/B]\nVERSE 1\n[D]Cânt\n[G]Astăzi [A]iar\n\n[Bm]\nCHORUS\n[D]Da');
+ assert.equal(convertChart(result.chart).chart,result.chart);
+});
+test('tabs, trailing chords, repeated spaces and lyrics without chords',()=>{
+ assert.equal(convertChart('F#m7\tBb\nCânt    azi').chart,'[F#m7]Cânt    [Bb]azi');
+ assert.equal(convertChart('C     G    D\nDa').chart,'[C]Da[G][D]');
+ assert.equal(convertChart('Am fost aici\nE bine').format,'De verificat');
+ assert.equal(convertChart('[G]Da\n[Am]Azi').chart,'[G]Da\n[Am]Azi');
+});
+test('converted chart reaches the catalog without moving chords a second time',()=>{
+ const {chart}=convertChart('Cm    Fm\nPașii mei');
+ assert.match(prepare({...input,arr:{...input.arr,chart}},[]).raw,/\[Cm\]Pașii \[Fm\]mei/);
+});
