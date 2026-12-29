@@ -24,3 +24,14 @@ List data is localStorage; exported full links encode snapshots and are portable
 ## Deployment
 Use a private GitHub repository named acordeo. Import it into Vercel and select Vite. Build command: npm run build; output directory: dist. The repo contains vercel.json with these settings. Every production-branch commit can trigger deployment. Keep source and lyrics rights in mind before making the website public. 
 PDF export is generated in the browser using jsPDF and DejaVu Sans (license in assets). Individual downloads reflect the selected arrangement, transposition, chord display mode, color and font size; list downloads use the Clasic arrangement when available, otherwise the first arrangement, in original keys.
+
+## Planning Center import
+
+Open the deployment at /#import. The example runs without credentials. For a live connection, configure these sensitive server variables in Vercel for the trusted deployment and redeploy. Never prefix them with VITE_ or put them in the repository.
+
+- PCO_APP_ID and PCO_SECRET come from a personal access token at https://api.planningcenteronline.com/oauth/applications for a user with Services song access. The importer sends GET requests only. The token itself inherits the user's permissions.
+- ACORDEO_IMPORT_KEY is a separate random password (at least 32 characters). Enter only this password in Acordeo. Anyone with it can read the song library. Use a password manager and rotate it to revoke access.
+
+Search or filter the library, select a song, and review an arrangement. Only bracketed ChordPro charts are offered. Check the key, original text and preview, especially custom directives. Title matches require choosing an existing song or confirming a different one. Download the reviewed JSON and keep it private.
+
+Run `node apply-import.mjs /path/to/acordeo-10-20.json` at the repository root with Node 22 or later. This checks the current catalog again, creates one text chart and updates songs/catalog.json. Review songs/ before committing. Only publish material you have permission to share. No automatic uploads or overwrites. Run `node --test planning.test.mjs` and `npm run build` to check changes.

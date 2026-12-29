@@ -1,0 +1,16 @@
+.pco{max-width:760px;margin:auto;padding:40px 22px 100px}
+.pco>small,.pco em,.pco summary,.pcobar button{color:var(--teal);font-weight:bold;font-style:normal}
+.pco>small{letter-spacing:1.6px;font-size:12px}
+.pco h1{font: bold 36px Georgia,serif;margin:8px 0 24px}
+.pco p{line-height:1.55;color:#425354}
+.pco input:not([type=checkbox]),.pco select{display:block;width:100%;margin:8px 0;padding:13px;border:1px solid #a7bfbc;border-radius:8px;background:white;color:var(--ink);font:16px Arial}
+.pco label{display:block;font-weight:bold;margin:10px 0}
+.pco button:disabled{opacity:.5;cursor:default}
+.pcobar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:15px 0}
+.pcobar button{padding:8px 0;text-decoration:underline}
+.pco .song-row{gap:12px;justify-content:space-between}
+.pco em{font-size:14px;text-align:right}
+.pco [role=alert]{color:#a63617}
+.pco pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.pco summary{cursor:pointer}
+.pco .sheet{margin:20px 0;padding:16px 0;border-block:1px solid var(--line)}
