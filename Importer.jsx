@@ -1,3 +1,4 @@
+import {keyOptions,transpose,originalShift} from './music.mjs';
 import {youtubeId} from './metadata.mjs';
 import {published} from './published.mjs';
 import React,{useState} from 'react';
@@ -31,7 +32,7 @@ export default function Importer({catalog,Sheet,live,mergePublished}){
   }
   function loadArrangement(s,a){
     setSaved(null);fail('');select(s);rename(s.title);setSubtitle(s.subtitle||'');link('');
-    edit({id:a.file,name:a.name,key:a.key||s.key,chart:a.lines.join('\n'),original:a.lines.join('\n'),video:a.video||''});
+    edit({id:a.file,name:a.name,key:a.key||s.key,originalKey:a.originalKey||'',chart:a.lines.join('\n'),original:a.lines.join('\n'),video:a.video||''});
   }
   const [title,rename]=useState(''),[saved,setSaved]=useState(null);
   const [key,setKey]=useState(''),[songs,setSongs]=useState(null),[query,setQuery]=useState('');
@@ -55,7 +56,7 @@ export default function Importer({catalog,Sheet,live,mergePublished}){
   function payload(){
     return {...(editing?{action:'edit',revision:song.revision||0}:{}),
       song:{id:song.id,title:title.trim(),subtitle:destination?.subtitle||subtitle.trim()},
-      arr:{id:arr.id,file:arr.id,video:arr.video?.trim()||'',name:arr.name.trim(),key:arr.key.trim(),chart:arr.chart},target:target==='!'?'':target,distinct:target==='!'};
+      arr:{id:arr.id,file:arr.id,video:arr.video?.trim()||'',name:arr.name.trim(),key:arr.key.trim(),originalKey:arr.originalKey||'',chart:arr.chart},target:target==='!'?'':target,distinct:target==='!'};
   }
   async function approve(){
     if(!live||busy||demo)return;
@@ -92,6 +93,8 @@ export default function Importer({catalog,Sheet,live,mergePublished}){
   }
   const hits=song&&!editing?matches({...song,title},catalog):[];
   const destination=catalog.find(s=>s.id===target);
+  const written=arr?.key?.trim()||'';
+  const scale=keyOptions.map(k=>k+(written.endsWith('m')?'m':''));
   const invalidVideo=!!arr?.video?.trim()&&!youtubeId(arr.video);
   const local=catalog.filter(s=>clean(s.title+' '+(s.subtitle||'')).includes(clean(query))).sort((a,b)=>a.title.localeCompare(b.title,'ro'));
   const visible=songs?.filter(s=>clean(s.title+' '+s.author).includes(clean(query))&&(!onlyNew||!matches(s,catalog).length));
@@ -126,7 +129,7 @@ export default function Importer({catalog,Sheet,live,mergePublished}){
       })}</>:song&&<>
       <h2>{song.title}</h2>
       {saved&&<div className="published-note" role="status">„{saved.title}” este pe site. <a href={saved.url} target="_blank" rel="noopener noreferrer">Deschide cântarea</a></div>}
-      {editing&&song.arrangements.map(a=><button key={a.file} className="song-row" disabled={busy} onClick={()=>loadArrangement(song,a)}><b>{a.name} · {a.key}</b><em>Editează</em></button>)}
+      {editing&&song.arrangements.map(a=><button key={a.file} className="song-row" disabled={busy} onClick={()=>loadArrangement(song,a)}><b>{a.name} · {a.originalKey||a.key}</b><em>Editează</em></button>)}
       {!editing&&!busy&&!error&&!arrs.length&&<p>Planning Center nu a returnat text din editor pentru niciun aranjament activ.</p>}
       {arrs.map(x=>{
         const used=catalog.find(s=>s.arrangements.some(a=>a.pcoArrangement===x.id));
@@ -142,7 +145,25 @@ export default function Importer({catalog,Sheet,live,mergePublished}){
         {hits.length>0&&<label>Potrivire în Acordeo<select value={target} disabled={hits.some(s=>s.pcoSong===song.id)} onChange={e=>link(e.target.value)}>
           <option value="?" disabled>Alege o variantă</option>{hits.filter(s=>!s.pcoSong||s.pcoSong===song.id).map(s=><option key={s.id} value={s.id}>Adaugă la {s.title} ({s.key})</option>)}<option value="!">Este o cântare diferită</option></select></label>}
         <div className="pcobar"><label>Aranjament<input value={arr.name} onChange={e=>edit({...arr,name:e.target.value})}/></label>
-        <label>Tonalitate<input value={arr.key} onChange={e=>edit({...arr,key:e.target.value})}/></label></div>
+        </div>
+        <div className="import-keys">
+          <label>Gama acordurilor scrise
+            <select value={transpose(written)} onChange={e=>edit({...arr,key:e.target.value,
+              originalKey:written.endsWith('m')===e.target.value.endsWith('m')?arr.originalKey:''})}>
+              <option value="" disabled>Alege gama</option>
+              {['','m'].map(mode=><optgroup key={mode} label={mode?'Minor':'Major'}>
+                {keyOptions.map(k=><option key={k} value={k+mode}>{k+mode}</option>)}
+              </optgroup>)}
+            </select>
+          </label>
+          <label>Gama originală (video)
+            <select disabled={!written} value={arr.originalKey||''} onChange={e=>edit({...arr,originalKey:e.target.value})}>
+              <option value="">La fel ca în text</option>
+              {scale.map(k=><option key={k} value={k}>{k}</option>)}
+            </select>
+          </label>
+        </div>
+        {arr.originalKey&&originalShift(arr)!==0&&<p>Textul rămâne în {written}. Pe site, aranjamentul se deschide în {arr.originalKey}.</p>}
         <label>Link YouTube (opțional)<input type="url" placeholder="https://youtu.be/…" value={arr.video||''} aria-invalid={invalidVideo} onChange={e=>edit({...arr,video:e.target.value})}/></label>
         {invalidVideo&&<p role="alert">Introdu un link YouTube valid sau lasă câmpul gol.</p>}
         {youtubeId(arr.video)&&<a href={'https://www.youtube.com/watch?v='+youtubeId(arr.video)} target="_blank" rel="noopener noreferrer">Verifică videoclipul pe YouTube</a>}
@@ -152,12 +173,12 @@ export default function Importer({catalog,Sheet,live,mergePublished}){
         {!hasChords(arr.chart)&&<p>Nu am recunoscut acorduri. Le poți marca aici, de exemplu [G]Cânt. Originalul rămâne neschimbat.</p>}
         <h3>Previzualizare</h3>
         <div className="review-title"><b>{destination?.title||title}</b>{(destination?.subtitle||subtitle.trim())&&<small>({destination?.subtitle||subtitle.trim()})</small>}</div>
-        <Sheet lines={chartLines(arr.chart)} shift={0} lyrics={false} baseKey={arr.key||'C'}/>
+        <Sheet lines={chartLines(arr.chart)} shift={originalShift(arr)} lyrics={false} baseKey={arr.key||'C'}/>
         <div className="publish-area">
           {demo?<p>Publicarea este dezactivată în exemplu.</p>:live?
-            <p>{editing?'Actualizezi':destination?'Adaugi un aranjament la':'Publici'} <b>„{destination?.title||title}”</b> · {arr.name} ({arr.key}) pe Acordeo. {editing?'Titlurile se aplică întregii cântări. Linkul și acordurile se aplică acestui aranjament.':'Toți vizitatorii vor vedea versiunea de mai sus.'} Originalul din Planning Center rămâne neschimbat.</p>:
+            <p>{editing?'Actualizezi':destination?'Adaugi un aranjament la':'Publici'} <b>„{destination?.title||title}”</b> · {arr.name} ({arr.originalKey||arr.key}) pe Acordeo. {editing?'Titlurile se aplică întregii cântări. Linkul și acordurile se aplică acestui aranjament.':'Toți vizitatorii vor vedea versiunea de mai sus.'} Originalul din Planning Center rămâne neschimbat.</p>:
             <p>Publicarea este disponibilă pe <a href="https://acordeo.vercel.app/#import">site-ul principal</a> când catalogul este conectat.</p>}
-          <button type="button" className="primary" disabled={invalidVideo||!live||demo||busy||target==='?'||!title.trim()||!hasChords(arr.chart)}
+          <button type="button" className="primary" disabled={!written||invalidVideo||!live||demo||busy||target==='?'||!title.trim()||!hasChords(arr.chart)}
             onClick={()=>run(approve)}>{busy?'Se verifică publicarea…':editing?'Salvează modificările':'Aprobă și publică'}</button>
         </div>
         {!editing&&<button className="secondary" disabled={invalidVideo||demo||target==='?'||!hasChords(arr.chart)} onClick={download}>Descarcă JSON</button>}

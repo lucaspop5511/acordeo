@@ -1,3 +1,4 @@
+import {originalKey} from './music.mjs';
 import {metadata} from './metadata.mjs';
 import {clean,hasChords} from './planning.mjs';
 import {prepare,chartLines} from './planning.mjs';
@@ -36,7 +37,7 @@ export function approval(data,base,entries){
   const lines=chartLines(arr.chart);
   if(!lines.some(l=>l.trim())||lines.some(l=>l.length>4096))throw Error('Verifică lungimea rândurilor.');
   return {id:saved.id,title:saved.title,subtitle:saved.subtitle||"",pcoSong:song.id,
-    arr:{pcoArrangement:arr.id,file,name:arr.name,key:arr.key,lines,video:metadata(song,arr).video}};
+    arr:{pcoArrangement:arr.id,file,name:arr.name,key:arr.key,originalKey:originalKey(arr),lines,video:metadata(song,arr).video}};
 }
 
 export async function published(){
@@ -69,7 +70,7 @@ export function updateSong(data,base,entries){
   const next=entries.map(e=>e.id===old.id?{...e,...shared}:e);
   const idx=next.findIndex(e=>e.id===old.id&&e.arr.file===source.file);
   const updated={id:old.id,...shared,pcoSong:old.pcoSong,edits:idx<0?0:(next[idx].edits||0)+1,
-    arr:{file:source.file,pcoArrangement:source.pcoArrangement,key:arr.key,name:arr.name.trim(),video,lines}};
+    arr:{file:source.file,pcoArrangement:source.pcoArrangement,key:arr.key,originalKey:originalKey(arr),name:arr.name.trim(),video,lines}};
   if(idx<0)next.push(updated);else next[idx]=updated;
   return next;
 }

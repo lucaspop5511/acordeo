@@ -1,22 +1,10 @@
 import {timingSafeEqual} from 'node:crypto';
-import {get,put,BlobPreconditionFailedError} from '@vercel/blob';
+import {catalogStore} from '../catalog-store.mjs';
+import {BlobPreconditionFailedError} from '@vercel/blob';
 import base from '../songs/catalog.json' with {type:'json'};
 import {approval,updateSong} from '../published.mjs';
 
 const path='acordeo/approved-v1.json';
-async function read(){
-  const result=await get(path,{access:'private',useCache:false});
-  if(!result)return {entries:[]};
-  const entries=await new Response(result.stream).json();
-  if(!Array.isArray(entries)||!result.blob.etag)throw Error();
-  return {entries,etag:result.blob.etag};
-}
-async function write(entries,etag){
-  const body=JSON.stringify(entries);
-  if(Buffer.byteLength(body)>3900000)throw Error('Catalog prea mare');
-  await put(path,body,{access:'private',contentType:'application/json',addRandomSuffix:false,
-    allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})});
-}
 async function inServices(song,arr){
   const {PCO_APP_ID,PCO_SECRET}=process.env;
   const auth=Buffer.from(PCO_APP_ID+':'+PCO_SECRET).toString('base64');
@@ -47,7 +35,7 @@ export function createHandler(storage){
       if(req.body?.action==='login')return res.status(200).json({ok:true});
       if(!live)return fail(403,'Publicarea este disponibilă doar pe site-ul principal.');
       if(req.body?.approve!==true)return fail(400,'Lipsește aprobarea.');
-      const {entries,etag}=await storage.read();
+      const {entries,etag}=await storage.read(true);
       if(req.body.action==='edit'){
         let next;
         try{next=updateSong(req.body,base,entries)}
@@ -70,4 +58,4 @@ export function createHandler(storage){
     }
   };
 }
-export default createHandler({read,write,inServices});
+export default createHandler({...catalogStore(path),inServices});

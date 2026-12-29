@@ -107,3 +107,44 @@ test('changes to shared metadata propagate across arrangements without touching 
  assert.equal(s.arrangements.length,2);
  assert.equal(youtubeId(s.arrangements[1].video),'F0mp0ZXA8fk');
 });
+import {catalogStore} from './catalog-store.mjs';
+import {originalShift,transpose} from './music.mjs';
+test('compressed catalog uses the matching strong storage tag',async()=>{
+ let saved;
+ const store=catalogStore('example',{
+   get:async()=>({blob:{etag:'W/"123"'},stream:JSON.stringify([{id:'old'}])}),
+   head:async()=>({etag:'"123"'}),
+   put:async(path,body,options)=>{saved=options.ifMatch}
+ });
+ const {entries,etag}=await store.read(true);
+ await store.write(entries,etag);
+ assert.equal(saved,'"123"');
+});
+test('a concurrent update between the GET and HEAD requires a fresh body',async()=>{
+ let version=0;
+ const store=catalogStore('example',{
+   get:async()=>({blob:{etag:'W/"'+(++version)+'"'},stream:JSON.stringify([version])}),
+   head:async()=>({etag:'"2"'})
+ });
+ assert.deepEqual(await store.read(true),{entries:[2],etag:'"2"'});
+});
+test('written and recording keys survive import and editing, explicit list keys take priority',async()=>{
+ const api=server();
+ const item={...input,arr:{...input.arr,originalKey:'G'}};
+ const {id}=await api(item);
+ const s=combine(base,(await api()).entries)[0];
+ const a=s.arrangements[0];
+ assert.equal(a.key,'E');
+ assert.equal(a.originalKey,'G');
+ assert.equal(transpose('E/B',originalShift(a)),'G/D');
+ assert.equal(resolveEntry(id,[s]).key,'G');
+ assert.equal(resolveEntry({songId:id,arrangement:a.file,key:'C'},[s]).key,'C');
+ const data={action:'edit',approve:true,revision:s.revision,song:{id,title:s.title},arr:{...item.arr,file:a.file,name:'Pian nou',video,originalKey:'Bb'}};
+ assert.equal((await api(data)).code,200);
+ const edited=combine(base,(await api()).entries)[0].arrangements[0];
+ assert.deepEqual(edited.lines,a.lines);
+ assert.equal(edited.originalKey,'Bb');
+ assert.equal(edited.name,'Pian nou');
+ assert.equal(transpose('Em',originalShift({key:'Em',originalKey:'Gm'})),'Gm');
+ assert.equal(originalShift({key:'Eb'}),0);
+});

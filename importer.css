@@ -26,3 +26,5 @@
 .pco details{margin-top:16px}
 .pco>.secondary{margin-bottom:12px}
 @media(max-width:600px){.pco .actions>*{flex-basis:100%}}
+.import-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:0 12px}
+.import-keys label{min-width:0}

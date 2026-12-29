@@ -1,3 +1,4 @@
+import {originalKey} from './music.mjs';
 import {metadata} from './metadata.mjs';
 import {richLines,progression} from './chart-text.mjs';
 export const clean = text => String(text||'').normalize('NFD').replace(/\p{M}/gu,'')
@@ -40,7 +41,7 @@ export function prepare(input,catalog) {
   const file='planning/'+song.id+'-'+arr.id+'.txt';
   const {subtitle,video}=metadata(song,arr);
   const record={...(existing||{id,title:song.title,subtitle:'',key:arr.key,arrangements:[]}),
-    subtitle:existing?.subtitle||subtitle,pcoSong:song.id,arrangements:[...(existing?.arrangements||[]),{name:arr.name,key:arr.key,file,pcoArrangement:arr.id}]};
+    subtitle:existing?.subtitle||subtitle,pcoSong:song.id,arrangements:[...(existing?.arrangements||[]),{name:arr.name,key:arr.key,originalKey:originalKey(arr),file,pcoArrangement:arr.id}]};
   const raw='{ '+record.title+'; '+(record.subtitle||'')+'; '+arr.key+'; }\n'+chartLines(arr.chart).join('\n')+(video?'\nVIDEO: '+video:'');
   return {file,raw,catalog:existing?catalog.map(s=>s===existing?record:s):[record,...catalog]};
 }
