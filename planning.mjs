@@ -1,3 +1,4 @@
+import {metadata} from './metadata.mjs';
 import {richLines,progression} from './chart-text.mjs';
 export const clean = text => String(text||'').normalize('NFD').replace(/\p{M}/gu,'')
   .toLowerCase().replace(/[^\p{L}\d]+/gu,' ').trim();
@@ -37,9 +38,10 @@ export function prepare(input,catalog) {
   const id=existing?.id || 'pco-'+song.id;
   if(!existing && catalog.some(s=>s.id===id)) throw Error('Identificator deja folosit.');
   const file='planning/'+song.id+'-'+arr.id+'.txt';
+  const {subtitle,video}=metadata(song,arr);
   const record={...(existing||{id,title:song.title,subtitle:'',key:arr.key,arrangements:[]}),
-    pcoSong:song.id,arrangements:[...(existing?.arrangements||[]),{name:arr.name,key:arr.key,file,pcoArrangement:arr.id}]};
-  const raw='{ '+record.title+'; '+(record.subtitle||'')+'; '+arr.key+'; }\n'+chartLines(arr.chart).join('\n');
+    subtitle:existing?.subtitle||subtitle,pcoSong:song.id,arrangements:[...(existing?.arrangements||[]),{name:arr.name,key:arr.key,file,pcoArrangement:arr.id}]};
+  const raw='{ '+record.title+'; '+(record.subtitle||'')+'; '+arr.key+'; }\n'+chartLines(arr.chart).join('\n')+(video?'\nVIDEO: '+video:'');
   return {file,raw,catalog:existing?catalog.map(s=>s===existing?record:s):[record,...catalog]};
 }
 

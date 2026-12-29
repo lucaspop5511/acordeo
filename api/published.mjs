@@ -1,7 +1,7 @@
 import {timingSafeEqual} from 'node:crypto';
 import {get,put,BlobPreconditionFailedError} from '@vercel/blob';
 import base from '../songs/catalog.json' with {type:'json'};
-import {approval} from '../published.mjs';
+import {approval,updateSong} from '../published.mjs';
 
 const path='acordeo/approved-v1.json';
 async function read(){
@@ -38,14 +38,23 @@ export function createHandler(storage){
         return res.status(200).json({entries,live});
       }
       if(req.method!=='POST')return fail(405,'Metodă neacceptată.');
-      if(!live)return fail(403,'Publicarea este disponibilă doar pe site-ul principal.');
+
       const key=process.env.ACORDEO_IMPORT_KEY;
       if(!key||key.length<32)return fail(503,'Publicarea nu este configurată.');
       const expected=Buffer.from('Bearer '+key);
       const token=Buffer.from(req.headers.authorization||'');
       if(token.length!==expected.length||!timingSafeEqual(token,expected))return fail(401,'Cod incorect.');
+      if(req.body?.action==='login')return res.status(200).json({ok:true});
+      if(!live)return fail(403,'Publicarea este disponibilă doar pe site-ul principal.');
       if(req.body?.approve!==true)return fail(400,'Lipsește aprobarea.');
       const {entries,etag}=await storage.read();
+      if(req.body.action==='edit'){
+        let next;
+        try{next=updateSong(req.body,base,entries)}
+        catch(e){return fail(409,e instanceof TypeError?'Date invalide.':e.message)}
+        await storage.write(next,etag);
+        return res.status(200).json({id:req.body.song.id});
+      }
       let entry;
       try{entry=approval(req.body,base,entries)}
       catch(e){return fail(409,e instanceof TypeError?'Date invalide.':e.message)}

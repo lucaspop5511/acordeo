@@ -37,3 +37,7 @@ Search or filter the library, select a song, and review an arrangement. The impo
 Connect a private Vercel Blob store with BLOB_READ_WRITE_TOKEN. The live catalog combines the Git songs with approved entries at acordeo/approved-v1.json. The production API validates the selected Services arrangement, checks duplicates and uses conditional writes. Preview and demo cannot publish via the API. Only approve content you may share publicly. The importer confirms each write by reading the public catalog and links to /#arr=ID. Never apply the JSON backup to Git for a song already published via Blob.
 
 For offline imports only, run `node apply-import.mjs /path/to/acordeo-10-20.json` at the repository root with Node 22 or later. This checks the current catalog again, creates one text chart and updates songs/catalog.json. Review songs/ before committing. Only publish material you have permission to share. No automatic uploads or overwrites. Run `node --test *.test.mjs` and `npm run build` to check changes.
+
+## Editing published songs
+
+Open /#import and use the import key with “Editează cântări publicate”. Select a song and arrangement. Titles belong to the whole song. Video URLs and ChordPro text belong to one arrangement. Save updates the existing entry in Blob or overlays its repository version with the same file identifier. A revision check prevents stale edits. A stored override takes priority over future changes to that repository chart. Clearing either optional field removes it. No changes are sent to Planning Center.

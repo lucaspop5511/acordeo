@@ -20,3 +20,9 @@
 .pco .publish-area p{margin:0 0 14px}
 .pco .publish-area .primary{width:100%;margin:0}
 .pco a{color:var(--teal);font-weight:bold}
+.review-title{font-size:21px;margin:12px 0}
+.review-title small{display:block;color:#546765;margin-top:4px;font-size:15px}
+.pco .actions{flex-wrap:wrap}
+.pco details{margin-top:16px}
+.pco>.secondary{margin-bottom:12px}
+@media(max-width:600px){.pco .actions>*{flex-basis:100%}}

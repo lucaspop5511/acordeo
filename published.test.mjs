@@ -52,3 +52,58 @@ test('a matched song must be resolved, existing arrangement stays intact',async(
  assert.equal(all.length,base.length);assert.equal(all[0].arrangements.length,base[0].arrangements.length+1);
  assert.deepEqual(all[0].arrangements[0],base[0].arrangements[0]);
 });
+import {youtubeId,orderedSongs} from './metadata.mjs';
+import {resolveEntry} from './music.mjs';
+const video='https://youtu.be/F0mp0ZXA8fk?si=example';
+test('import subtitle and video, edit without losing list references, reject stale writes',async()=>{
+ const api=server();
+ const item={...input,song:{...input.song,subtitle:'Alt titlu'},arr:{...input.arr,video}};
+ assert.equal((await api(item)).code,201);
+ const first=combine(base,(await api()).entries)[0];
+ assert.equal(first.subtitle,'Alt titlu');
+ assert.equal(first.arrangements[0].video,'https://www.youtube.com/watch?v=F0mp0ZXA8fk');
+ const file=first.arrangements[0].file;
+ const data={action:'edit',approve:true,revision:first.revision,song:{id:first.id,title:'Nou',subtitle:' '},arr:{...input.arr,file,video:'',name:'Band'}};
+ assert.equal((await api(data,'wrong')).code,401);
+ assert.equal((await api(data)).code,200);
+ assert.equal((await api(data)).code,409);
+ const all=combine(base,(await api()).entries);
+ assert.equal(all.length,base.length+1);
+ const result=resolveEntry({songId:first.id,arrangement:file,key:'A'},all);
+ assert.equal(result.song.subtitle,'');assert.equal(result.arrangement.video,'');
+ assert.equal(result.arrangement.name,'Band');assert.equal(result.arrangement.pcoArrangement,input.arr.id);
+});
+test('existing repository song keeps its position and arrangement identity',async()=>{
+ const api=server(),s=base[1];
+ const data={action:'edit',approve:true,revision:0,song:{id:s.id,title:s.title,subtitle:'Test'},arr:{...input.arr,file:s.arrangements[0].file,video}};
+ assert.equal((await api(data)).code,200);
+ const catalog=combine(base,(await api()).entries);
+ assert.equal(catalog[1].subtitle,'Test');
+ assert.equal(catalog[1].arrangements.length,s.arrangements.length);
+ assert.equal(catalog[1].id,s.id);
+ assert.equal((await api({...data,revision:1,arr:{...data.arr,video:'https://example.com'}})).code,409);
+});
+test('YouTube URLs use a trusted host and an eleven-character video ID',()=>{
+ for(const url of [video,'https://m.youtube.com/watch?v=F0mp0ZXA8fk','https://youtube.com/shorts/F0mp0ZXA8fk','https://www.youtube.com/live/F0mp0ZXA8fk'])
+   assert.equal(youtubeId(url),'F0mp0ZXA8fk');
+ for(const url of ['https://notyoutube.com/watch?v=F0mp0ZXA8fk','javascript:alert(0)','https://youtu.be/x'])
+   assert.equal(youtubeId(url),'');
+});
+test('four sort modes leave source order unchanged',()=>{
+ const items=['B','C','A'].map(title=>({title}));
+ for(const [mode,order] of Object.entries({az:'ABC',za:'CBA',recent:'BCA',first:'ACB'}))
+   assert.equal(orderedSongs(items,mode).map(x=>x.title).join(''),order);
+ assert.equal(items[0].title,'B');
+});
+test('changes to shared metadata propagate across arrangements without touching other videos',async()=>{
+ const api=server();
+ const {id}=await api(input);
+ await api({...input,target:id,arr:{...input.arr,id:'52',name:'Solo',video}});
+ const before=combine(base,(await api()).entries)[0];
+ const edit={action:'edit',approve:true,revision:before.revision,song:{id,title:'Final',subtitle:'Extra'},arr:{...input.arr,file:before.arrangements[0].file}};
+ assert.equal((await api(edit)).code,200);
+ const s=combine(base,(await api()).entries)[0];
+ assert.equal(s.subtitle,'Extra');assert.equal(s.title,'Final');
+ assert.equal(s.arrangements.length,2);
+ assert.equal(youtubeId(s.arrangements[1].video),'F0mp0ZXA8fk');
+});
