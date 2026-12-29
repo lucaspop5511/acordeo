@@ -1,3 +1,4 @@
+import {published} from './published.mjs';
 import React,{useState} from 'react';
 import {clean,matches,prepare,chartLines,hasChords,convertChart} from './planning.mjs';
 import './importer.css';
@@ -17,7 +18,8 @@ async function collect(key,song=''){
   return items;
 }
 
-export default function Importer({catalog,Sheet}){
+export default function Importer({catalog,Sheet,live,mergePublished}){
+  const [title,rename]=useState(''),[saved,setSaved]=useState(null);
   const [key,setKey]=useState(''),[songs,setSongs]=useState(null),[query,setQuery]=useState('');
   const [song,select]=useState(null),[arrs,setArrs]=useState([]),[arr,edit]=useState(null);
   const [busy,wait]=useState(false),[error,fail]=useState(''),[target,link]=useState('');
@@ -27,7 +29,7 @@ export default function Importer({catalog,Sheet}){
     try{await fn()}catch(e){fail(e.message)}finally{wait(false)}
   }
   function choose(s){
-    select(s);edit(null);setArrs([]);fail('');
+    select(s);rename(s?.title||"");setSaved(null);edit(null);setArrs([]);fail('');
     if(!s)return;
     const hits=matches(s,catalog);
     link(hits.find(x=>x.pcoSong===s.id)?.id || (hits.length?'?':''));
@@ -36,17 +38,40 @@ export default function Importer({catalog,Sheet}){
       setArrs(rows.map(x=>({...x,...convertChart(x.chart),original:x.chart})));
     });
   }
+  function payload(){
+    return {song:{id:song.id,title:title.trim()},arr:{id:arr.id,name:arr.name.trim(),key:arr.key.trim(),chart:arr.chart},target:target==='!'?'':target,distinct:target==='!'};
+  }
+  async function approve(){
+    if(!live||busy||demo)return;
+    const data=payload();
+    const snapshot=await published();
+    const current=mergePublished(snapshot);
+    prepare(data,current);
+    const response=await fetch('/api/published',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
+      body:JSON.stringify({...data,approve:true})});
+    if(!response.ok){
+      const result=await response.json().catch(()=>({}));
+      throw Error(result.error||'Publicarea nu a fost confirmată.');
+    }
+    const updated=mergePublished(await published());
+    const record=updated.find(s=>s.arrangements.some(a=>a.pcoArrangement===arr.id));
+    if(!record)throw Error('Salvarea nu a fost confirmată în catalog. Verifică biblioteca.');
+    setSaved({title:record.title,id:arr.id});
+    link(record.id);edit(null);
+  }
   function download(){
     fail('');
     try{
-      const data={song:{id:song.id,title:song.title},arr:{id:arr.id,name:arr.name,key:arr.key,chart:arr.chart},target:target==='!'?'':target,distinct:target==='!'};
+      const data=payload();
       prepare(data,catalog);
       const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
       const a=document.createElement('a');a.href=url;a.download='acordeo-'+song.id+'-'+arr.id+'.json';a.click();
       setTimeout(()=>URL.revokeObjectURL(url),2000);
     }catch(e){fail(e.message)}
   }
-  const hits=song?matches(song,catalog):[];
+  const hits=song?matches({...song,title},catalog):[];
+  const destination=catalog.find(s=>s.id===target);
   const visible=songs?.filter(s=>clean(s.title+' '+s.author).includes(clean(query))&&(!onlyNew||!matches(s,catalog).length));
   return <main className="wrap pco">
     <small>PLANNING CENTER SERVICES</small>
@@ -67,12 +92,16 @@ export default function Importer({catalog,Sheet}){
         return <button className="song-row" key={s.id} onClick={()=>choose(s)}><span><b>{s.title}</b><small>{s.author}</small></span><em>{found.some(x=>x.pcoSong===s.id)?'Asociată':found.length?'Posibil duplicat':'Nouă'}</em></button>
       })}</>:<>
       <h2>{song.title}</h2>
+      {saved&&<div className="published-note" role="status">„{saved.title}” este pe site. <a href={'/#arr='+saved.id} target="_blank" rel="noopener noreferrer">Deschide cântarea</a></div>}
       {!busy&&!error&&!arrs.length&&<p>Planning Center nu a returnat text din editor pentru niciun aranjament activ.</p>}
       {arrs.map(x=>{
         const used=catalog.some(s=>s.arrangements.some(a=>a.pcoArrangement===x.id));
-        return <button key={x.id} className="song-row" disabled={used} onClick={()=>{edit(x);fail('')}}><b>{x.name} · {x.key||'?'}</b><em>{used?'Importat':x.format}</em></button>
+        return <button key={x.id} className="song-row" disabled={used||busy} onClick={()=>{setSaved(null);edit(x);fail('')}}><b>{x.name} · {x.key||'?'}</b><em>{used?'Importat':x.format}</em></button>
       })}
-      {arr&&<>
+      {arr&&<fieldset disabled={busy} className="review">
+        <label>Titlul cântării<input value={title} disabled={!!destination} onChange={e=>{
+          rename(e.target.value);link(matches({...song,title:e.target.value},catalog).length?'?':'');
+        }}/></label>
         {hits.length>0&&<label>Potrivire în Acordeo<select value={target} disabled={hits.some(s=>s.pcoSong===song.id)} onChange={e=>link(e.target.value)}>
           <option value="?" disabled>Alege o variantă</option>{hits.filter(s=>!s.pcoSong||s.pcoSong===song.id).map(s=><option key={s.id} value={s.id}>Adaugă la {s.title} ({s.key})</option>)}<option value="!">Este o cântare diferită</option></select></label>}
         <div className="pcobar"><label>Aranjament<input value={arr.name} onChange={e=>edit({...arr,name:e.target.value})}/></label>
@@ -83,12 +112,18 @@ export default function Importer({catalog,Sheet}){
         {!hasChords(arr.chart)&&<p>Nu am recunoscut acorduri. Le poți marca aici, de exemplu [G]Cânt. Originalul rămâne neschimbat.</p>}
         <h3>Previzualizare</h3>
         <Sheet lines={chartLines(arr.chart)} shift={0} lyrics={false} baseKey={arr.key||'C'}/>
-        <p>Fișierul conține doar aranjamentul ales. Descărcarea nu publică nimic.</p>
-        <button className="primary" disabled={demo||target==='?'||!hasChords(arr.chart)} onClick={download}>Descarcă pentru import</button>
-      </>}
+        <div className="publish-area">
+          {demo?<p>Publicarea este dezactivată în exemplu.</p>:live?
+            <p>{destination?'Adaugi un aranjament la':'Publici'} <b>„{destination?.title||title}”</b> · {arr.name} ({arr.key}) pe Acordeo. Toți vizitatorii vor vedea versiunea de mai sus. Originalul din Planning Center rămâne neschimbat.</p>:
+            <p>Publicarea este disponibilă pe <a href="https://acordeo.vercel.app/#import">site-ul principal</a> când catalogul este conectat.</p>}
+          <button type="button" className="primary" disabled={!live||demo||busy||target==='?'||!title.trim()||!hasChords(arr.chart)}
+            onClick={()=>run(approve)}>{busy?'Se verifică publicarea…':'Aprobă și publică'}</button>
+        </div>
+        <button className="secondary" disabled={demo||target==='?'||!hasChords(arr.chart)} onClick={download}>Descarcă JSON</button>
+      </fieldset>}
       </>}
     </>}
-    {busy&&<p role="status">Se încarcă din Planning Center…</p>}
+    {busy&&!arr&&<p role="status">Se încarcă din Planning Center…</p>}
     {error&&<p role="alert">{error}</p>}
   </main>
 }
