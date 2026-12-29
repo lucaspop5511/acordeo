@@ -60,3 +60,23 @@ test('converted chart reaches the catalog without moving chords a second time',(
  const {chart}=convertChart('Cm    Fm\nPașii mei');
  assert.match(prepare({...input,arr:{...input.arr,chart}},[]).raw,/\[Cm\]Pașii \[Fm\]mei/);
 });
+import {richLines,progression} from './chart-text.mjs';
+import {wordGroups,transpose} from './music.mjs';
+test('emphasis nests without rendering editor attributes or other tags',()=>{
+ const [a,b]=richLines(['<b class="x">A<i>B</i></b><br/>C<img src="x">']);
+ assert.deepEqual(a,{text:'AB',styles:[1,3]});
+ assert.equal(b.text,'C');
+ assert.equal(convertChart('<b>D    A</b>\nCânt azi').chart,'[D]Cânt [A]azi');
+});
+test('labeled progressions keep separators, transpose and avoid matching lyrics',()=>{
+ const s='INTRO: D - A - G - A ';
+ assert.equal(hasChords(s),true);
+ const {label,tokens}=progression(s);
+ assert.equal(label,'INTRO:');
+ assert.equal(tokens.map(t=>t.sep||transpose(t.chord,2)).join(''),'E - B - A - B');
+ assert.equal(progression('INTRO: Dă-mi pace'),null);
+});
+test('a rest before the vocals stays separate from a chord on the first syllable',()=>{
+ assert.deepEqual(wordGroups('[E] Isus e Calea!').map(g=>g.word),['','Isus','e','Calea!']);
+ assert.equal(wordGroups('[E]Isus')[0].word,'Isus');
+});

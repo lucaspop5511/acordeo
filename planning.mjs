@@ -1,3 +1,4 @@
+import {richLines,progression} from './chart-text.mjs';
 export const clean = text => String(text||'').normalize('NFD').replace(/\p{M}/gu,'')
   .toLowerCase().replace(/[^\p{L}\d]+/gu,' ').trim();
 const signature = title => clean(title).split(' ').sort().join(' ');
@@ -15,6 +16,9 @@ export function chartLines(raw) {
   });
 }
 export function hasChords(raw) {
+  return richLines(raw.split(/\r?\n/)).some(({text})=>progression(text)||inline(text));
+}
+function inline(raw) {
   return /\[[A-G][#b]?(?:m|M|Maj|Δ|maj|min|dim|aug|add|sus|no|alt|[0-9#+b°ø(),/A-G-])*\]/.test(raw);
 }
 export function prepare(input,catalog) {
@@ -59,15 +63,15 @@ function row(line){
   return marks;
 }
 export function convertChart(raw){
-  const lines=raw.replace(/^\uFEFF/,'').split(/\r\n?|\n/);
+  const lines=raw.replace(/^\uFEFF/,'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(?:div|p)>\s*<(?:div|p)>/gi,'\n').split(/\r\n?|\n/);
   const out=[];
   let pairs=0,standalone=0;
   for(let i=0;i<lines.length;i++){
-    const current=columns(lines[i]),marks=row(current);
+    const current=columns(richLines([lines[i]])[0]?.text||''),marks=row(current);
     if(!marks.length){out.push(lines[i]);continue}
-    const next=columns(lines[i+1]||'');
+    const next=columns(richLines([lines[i+1]||''])[0]?.text||'');
     if(!/\p{L}/u.test(next)||boundary.test(next.trim())||row(next).length||
-       hasChords(next)||/[|:%–—]|(?:^|\s)[./-]+(?:\s|$)/.test(current)){
+       inline(next)||/[|:%–—]|(?:^|\s)[./-]+(?:\s|$)/.test(current)){
       let bar=current;
       for(const {chord,col} of marks.reverse())bar=bar.slice(0,col)+'['+chord+']'+bar.slice(col+chord.length);
       out.push(bar);standalone++;continue;
