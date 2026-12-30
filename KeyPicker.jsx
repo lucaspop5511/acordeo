@@ -4,7 +4,7 @@ import {keyOptions,indexKey} from './music.mjs';
 export default function KeyPicker({value,original,minor,onChange}){
   const [shown,show]=useState(false);
   const root=useRef(null),trigger=useRef(null);
-  const source=keyOptions[indexKey(original)];
+  const source=original?keyOptions[indexKey(original)]:null;
   const label=k=>k+(minor?'m':'');
   function close(){show(false);trigger.current?.focus()}
   useEffect(()=>{
@@ -19,9 +19,9 @@ export default function KeyPicker({value,original,minor,onChange}){
       aria-expanded={shown} onClick={()=>show(!shown)}>{label(value)}</button>
     {shown&&<div className="key-panel" role="group" aria-label="Alege gama">
       <div className="key-grid">{keyOptions.map(k=><button type="button" key={k}
-        aria-pressed={k===value} aria-label={label(k)+(k===source?' · gama originală':'')}
+        aria-pressed={k===value} aria-label={label(k)+(k===source?' · Tonalitate Video':'')}
         className={k===source?'original-key':''} onClick={()=>{onChange(k);close()}}>{label(k)}</button>)}</div>
-      <small>Gama originală · {label(source)}</small>
+      {source&&<small>Tonalitate Video · {label(source)}</small>}
     </div>}
   </div>
 }

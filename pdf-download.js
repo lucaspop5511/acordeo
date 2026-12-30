@@ -5,7 +5,7 @@ async function loadFont(){if(!cachedFont){const r=await fetch(fontURL);if(!r.ok)
 export async function downloadPDF(options,tab){
   const doc=makePDF({...options,fontData:await loadFont()});
   const name=options.title.replace(/[\\/:*?"<>|]/g,'-').trim()||'acordeo';
-  if(options.collection&&tab&&!tab.closed){
+  if(tab&&!tab.closed){
     const url=URL.createObjectURL(doc.output('blob'));
     try{
       tab.location.replace(url);

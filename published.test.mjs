@@ -130,7 +130,7 @@ test('a concurrent update between the GET and HEAD requires a fresh body',async(
 });
 test('written and recording keys survive import and editing, explicit list keys take priority',async()=>{
  const api=server();
- const item={...input,arr:{...input.arr,originalKey:'G'}};
+ const item={...input,arr:{...input.arr,video,originalKey:'G'}};
  const {id}=await api(item);
  const s=combine(base,(await api()).entries)[0];
  const a=s.arrangements[0];
@@ -145,6 +145,30 @@ test('written and recording keys survive import and editing, explicit list keys 
  assert.deepEqual(edited.lines,a.lines);
  assert.equal(edited.originalKey,'Bb');
  assert.equal(edited.name,'Pian nou');
- assert.equal(transpose('Em',originalShift({key:'Em',originalKey:'Gm'})),'Gm');
+ assert.equal(transpose('Em',originalShift({key:'Em',video,originalKey:'Gm'})),'Gm');
  assert.equal(originalShift({key:'Eb'}),0);
+});
+
+test('without a video even a legacy recording key has no effect; saved list keys still win',async()=>{
+ const {videoKey}=await import('./music.mjs');
+ const arr={file:'one',key:'D',originalKey:'F#',video:''};
+ const songs=[{id:'one',arrangements:[arr]}];
+ assert.equal(videoKey(arr),null);
+ assert.equal(originalShift(arr),0);
+ assert.equal(resolveEntry('one',songs).key,'D');
+ assert.equal(resolveEntry({songId:'one',arrangement:'one',key:'G'},songs).shift,5);
+ assert.equal(videoKey({...arr,video}),'F#');
+ assert.equal(videoKey({...arr,video,originalKey:undefined}),'D');
+});
+test('removing the YouTube link clears the video key on save',async()=>{
+ const api=server();
+ const item={...input,arr:{...input.arr,video,originalKey:'G'}};
+ const {id}=await api(item);
+ const s=combine(base,(await api()).entries)[0];
+ const data={action:'edit',approve:true,revision:s.revision,song:{id,title:s.title},arr:{...item.arr,file:s.arrangements[0].file,video:''}};
+ assert.equal((await api(data)).code,200);
+ const edited=combine(base,(await api()).entries)[0].arrangements[0];
+ assert.equal(edited.originalKey,undefined);
+ assert.equal(originalShift(edited),0);
+ assert.equal(edited.key,'E');
 });
