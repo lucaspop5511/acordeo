@@ -46,10 +46,18 @@ return <p key={i} className="lyric word-line">{wordGroups(line).map(({word,chord
   while(cursor<plain.length&&/\s/.test(plain[cursor]))cursor++;
   const start=cursor;cursor+=word.length;
   return <span className="word-group" key={j}>
-    <span className="word-chords">{chords.length>0&&<>
-      {chords[0].offset>0&&<span className="chord-offset" aria-hidden="true">{emphasis(word.slice(0,chords[0].offset),marks,start)}</span>}
-      {chords.map((c,k)=><span className="chord" key={k}>{transpose(c.chord,shift+mod)}</span>)}
-    </>}</span>
+    <span className="word-chords">{chords.reduce((previous,c,k)=>{
+      const badge=<span className="chord">{transpose(c.chord,shift+mod)}</span>;
+      if(!c.offset)return <>{previous}{badge}</>;
+      // The next badge starts after both the lyric prefix and the preceding badges.
+      return <span className="chord-step">
+        <span className="chord-anchor">
+          <span className="chord-offset" aria-hidden="true">{emphasis(word.slice(0,c.offset),marks,start)}</span>
+          {previous&&<span className="chord-before">{previous}</span>}
+        </span>
+        {badge}
+      </span>;
+    },null)}</span>
     <span className="whole-word">{word?emphasis(word,marks,start):'\u00a0'}</span>
   </span>
 })}</p>})}</div>}
