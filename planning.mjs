@@ -1,6 +1,6 @@
 import {originalKey} from './music.mjs';
 import {metadata} from './metadata.mjs';
-import {richLines,progression} from './chart-text.mjs';
+import {richLines,progression,isSection} from './chart-text.mjs';
 export const clean = text => String(text||'').normalize('NFD').replace(/\p{M}/gu,'')
   .toLowerCase().replace(/[^\p{L}\d]+/gu,' ').trim();
 const signature = title => clean(title).split(' ').sort().join(' ');
@@ -73,7 +73,7 @@ export function convertChart(raw){
     const current=columns(richLines([lines[i]])[0]?.text||''),marks=row(current);
     if(!marks.length){out.push(lines[i]);continue}
     const next=columns(richLines([lines[i+1]||''])[0]?.text||'');
-    if(!/\p{L}/u.test(next)||boundary.test(next.trim())||row(next).length||
+    if(!/\p{L}/u.test(next)||isSection(next.trim())||boundary.test(next.trim())||row(next).length||
        inline(next)||/[|:%–—]|(?:^|\s)[./-]+(?:\s|$)/.test(current)){
       let bar=current;
       for(const {chord,col} of marks.reverse())bar=bar.slice(0,col)+'['+chord+']'+bar.slice(col+chord.length);

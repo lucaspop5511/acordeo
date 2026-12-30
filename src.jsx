@@ -3,7 +3,7 @@ import {originalShift,videoKey} from './music.mjs';
 import SortButton from './SortButton.jsx';
 import {youtubeId,orderedSongs} from './metadata.mjs';
 import {combine,published} from './published.mjs';
-import {richLines,progression} from './chart-text.mjs';
+import {richLines,progression,isSection} from './chart-text.mjs';
 import {keyOptions,indexKey,transpose,shiftTo,wordGroups,resolveEntry,validEntry} from './music.mjs';
 import React,{useState,useEffect,useRef} from 'react';import{createRoot}from'react-dom/client';
 const icons={menu:'M3 6h18M3 12h18M3 18h18',search:'M15.5 15.5 21 21M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',home:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',music:'M9 18V5l12-2v13M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0ZM21 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z',layers:'m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5',video:'M3 5h18v14H3ZM10 9l5 3-5 3Z',list:'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1',settings:'M3 6h18M3 12h18M3 18h18M8 4v4M16 10v4M10 16v4',add:'M12 4v16M4 12h16',close:'m5 5 14 14M19 5 5 19',back:'m15 5-7 7 7 7',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4'};
@@ -31,9 +31,11 @@ function emphasis(text,styles,start=0){
   }
   return result;
 }
-function Sheet({lines,shift,lyrics,baseKey}){let mod=0;return <div className="sheet">{richLines(lines).map(({text:line,styles},i)=>{let t=line.trim();if(t==='PAGE_BREAK')return <div key={i} className="sheet-page-break"/>;if(!t)return <div key={i} style={{height:8}}/>;let m=t.match(/^TRANSPOSE(?:\s+KEY)?\s+([+-]?\d+)$/i);if(m){mod+=Number(m[1]);return <div className="section mod" key={i}>Modulație în {transpose(baseKey,shift+mod)}</div>}if(/^(INTRO|VERSE|CHORUS|BRIDGE|OUTRO|PRE[ -]?CHORUS|POST[ -]?CHORUS|INTERLUDE|TAG|STROFA|REFREN|PUNTE|TURN|MODIF\. BRIDGE)(\s*(?:X\s*)?\d+)?$/i.test(t))return <div className="section" key={i}>{t.replace(/VERSE/i,'V').replace(/CHORUS/i,'C')}</div>;const run=progression(t);
+function Sheet({lines,shift,lyrics,baseKey}){let mod=0;return <div className="sheet">{richLines(lines).map(({text:line,styles},i)=>{let t=line.trim();if(t==='PAGE_BREAK')return <div key={i} className="sheet-page-break"/>;if(!t)return <div key={i} style={{height:8}}/>;let m=t.match(/^TRANSPOSE(?:\s+KEY)?\s+([+-]?\d+)$/i);if(m){mod+=Number(m[1]);return <div className="section mod" key={i}>Modulație în {transpose(baseKey,shift+mod)}</div>}const run=progression(t);
 if(run)return <div key={i} className="progression"><span className="section">{run.label}</span>{!lyrics&&<span>{run.tokens.map(({chord,sep},j)=>chord?<span className="chord" key={j}>{transpose(chord,shift+mod)}</span>:sep)}</span>}</div>;
-let chords=t.split(/[\s–—-]+/).filter(Boolean).every(x=>/^\[?[A-G][#b]?(?:m|maj|min|dim|aug|sus|add|\d|\+|°)*(?:\/[A-G][#b]?)?\]?$/i.test(x));if(chords)return lyrics?null:<div key={i} className="chord-line">{t.split(/[\s–—-]+/).filter(Boolean).map((c,j)=><span className="chord" key={j}>{transpose(c.replace(/[\[\]]/g,''),shift+mod)}</span>)}</div>;let plain='',marks=[];
+let chords=t.split(/[\s–—-]+/).filter(Boolean).every(x=>/^\[?[A-G][#b]?(?:m|maj|min|dim|aug|sus|add|\d|\+|°)*(?:\/[A-G][#b]?)?\]?$/i.test(x));if(chords)return lyrics?null:<div key={i} className="chord-line">{t.split(/[\s–—-]+/).filter(Boolean).map((c,j)=><span className="chord" key={j}>{transpose(c.replace(/[\[\]]/g,''),shift+mod)}</span>)}</div>;
+if(isSection(t))return <div className="section" key={i}>{t.replace(/\bVERSE(?=\d|\b)/i,'V').replace(/\bCHORUS(?=\d|\b)/i,'C')}</div>;
+let plain='',marks=[];
 for(const m of line.matchAll(/\[[^\]]+\]|[^\[]+|\[/g)){
   if(m[0].startsWith('[')&&m[0].endsWith(']'))continue;
   plain+=m[0];marks.push(...styles.slice(m.index,m.index+m[0].length));

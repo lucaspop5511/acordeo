@@ -50,3 +50,7 @@
 .catalog-page .page-title h1{min-width:0;overflow-wrap:anywhere}
 .catalog-page .song-row{min-width:0;max-width:100%;white-space:normal;-webkit-appearance:none;appearance:none}
 .catalog-page .song-row>span:first-child{flex:1 1 0%;word-break:break-word}
+
+/* Match the invisible chord anchor to the lyric below it. */
+.sheet .plain-lyric, .sheet .whole-word, .sheet .chord-offset { letter-spacing: .025em; }
+::selection { background-color: var(--gold); color: var(--ink); text-shadow: none; }

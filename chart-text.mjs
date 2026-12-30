@@ -41,3 +41,10 @@ export function progression(text){
   }
   return tokens.some(t=>t.chord)?{label:m[1]+m[2].trimEnd()+':',tokens}:null;
 }
+
+// Chord rows, labeled progressions and control directives take precedence.
+const namedSection=/^(INTRO|VERSE|CHORUS|BRIDGE|OUTRO|PRE[ -]?CHORUS|POST[ -]?CHORUS|INTERLUDE|TAG|STROFA|REFREN|PUNTE|TURN|MODIF\. BRIDGE)(\s*(?:X\s*)?\d+)?$/i;
+export function isSection(text){
+  return namedSection.test(text) ||
+    (/\p{Lu}/u.test(text) && text===text.toUpperCase() && !/[\[\]{}]/.test(text));
+}

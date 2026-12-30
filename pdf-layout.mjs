@@ -1,7 +1,6 @@
-import {richLines,progression} from './chart-text.mjs';
+import {richLines,progression,isSection} from './chart-text.mjs';
 import { jsPDF } from 'jspdf';
 import {wordGroups} from './music.mjs';
-const section=/^(INTRO|VERSE|CHORUS|BRIDGE|OUTRO|PRE[ -]?CHORUS|POST[ -]?CHORUS|INTERLUDE|TAG|STROFA|REFREN|PUNTE|TURN|MODIF\. BRIDGE)(\s*(?:X\s*)?\d+)?$/i;
 const chordOnly=/^\[?[A-G][#b]?(?:m|maj|min|dim|aug|sus|add|\d|\+|°)*(?:\/[A-G][#b]?)?\]?$/i;
 export function makePDF({title,entries,collection=false,fontData,transpose,color='#3a9693',lyrics=false,fontSize=18}){
  const doc=new jsPDF({unit:'mm',format:'a4',compress:true,putOnlyUsedFonts:true});
@@ -66,7 +65,6 @@ export function makePDF({title,entries,collection=false,fontData,transpose,color
    if(used)y+=rowHeight;
   }
   for(const {text:raw} of richLines(e.arrangement.lines||[])){const t=raw.trim();if(t==='PAGE_BREAK'){next();continue}if(!t){y+=3;continue}const match=t.match(/^TRANSPOSE(?:\s+KEY)?\s+([+-]?\d+)$/i);if(match){mod+=Number(match[1]);need(10);txt('Modulație în '+transpose(e.arrangement.key||e.song.key||'C',(e.shift||0)+mod),M,y,10,teal);y+=9;continue}
-   if(section.test(t)){need(15);y+=3;txt(t,M,y,10,teal);y+=8;continue}
    const run=progression(t);
    if(run){
      need(12);y+=3;txt(run.label,M,y,10,teal);
@@ -81,6 +79,7 @@ export function makePDF({title,entries,collection=false,fontData,transpose,color
    }
    const chordTokens=t.split(/[\s–—-]+/).filter(Boolean);
    if(chordTokens.length&&chordTokens.every(x=>chordOnly.test(x))){if(!lyrics){need(9);renderLine(chordTokens.map(c=>({word:'',chords:[{chord:c.replace(/[\[\]]/g,''),offset:0}]})),true);}continue}
+   if(isSection(t)){need(15);y+=3;txt(t,M,y,10,teal);y+=8;continue}
    renderLine(wordGroups(raw),!lyrics&&raw.includes('['));
 
   }

@@ -60,7 +60,7 @@ test('converted chart reaches the catalog without moving chords a second time',(
  const {chart}=convertChart('Cm    Fm\nPașii mei');
  assert.match(prepare({...input,arr:{...input.arr,chart}},[]).raw,/\[Cm\]Pașii \[Fm\]mei/);
 });
-import {richLines,progression} from './chart-text.mjs';
+import {richLines,progression,isSection} from './chart-text.mjs';
 import {wordGroups,transpose} from './music.mjs';
 test('emphasis nests without rendering editor attributes or other tags',()=>{
  const [a,b]=richLines(['<b class="x">A<i>B</i></b><br/>C<img src="x">']);
@@ -79,4 +79,13 @@ test('labeled progressions keep separators, transpose and avoid matching lyrics'
 test('a rest before the vocals stays separate from a chord on the first syllable',()=>{
  assert.deepEqual(wordGroups('[E] Isus e Calea!').map(g=>g.word),['','Isus','e','Calea!']);
  assert.equal(wordGroups('[E]Isus')[0].word,'Isus');
+});
+
+test('uppercase section names survive conversion after a standalone chord row',()=>{
+ for(const title of ['INSTRUMENTAL','RĂSPUNS – TOȚI 2','ÎNĂLȚARE (X2):','FINAL LIBER']){
+   assert.ok(isSection(title));
+   assert.equal(convertChart('D   G\n'+title).chart,'[D]   [G]\n'+title);
+ }
+ assert.ok(isSection('Verse 3'));
+ for(const text of ['Vers cântat','123','---','[G]SLAVĂ','[A] [D]']) assert.ok(!isSection(text));
 });
