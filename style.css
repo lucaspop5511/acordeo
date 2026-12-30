@@ -38,8 +38,9 @@
 .key-panel small:before{content:'';width:11px;height:11px;border-radius:50%}
 .song-row>span:first-child{min-width:0;overflow-wrap:anywhere}
 .song-info,.arr-count,.has-video{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--teal)}
-.song-info{gap:12px;margin-left:auto}
-.has-video svg{width:21px;height:21px;stroke-width:1.75}
-.arr-count{gap:5px;min-width:47px;padding:5px 7px;border-radius:8px;font-size:14px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;background:#edf7f6}
-.arr-count svg{width:17px;height:17px}
+.song-info{gap:10px;margin-left:auto}
+.has-video{color:#dc2626}
+.has-video svg{width:18px;height:18px;stroke-width:1.9}
+.arr-count{gap:4px;min-width:28px;justify-content:flex-end;font-size:13px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.arr-count svg{width:15px;height:15px}
 .related-video:only-child{margin-bottom:0}

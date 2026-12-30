@@ -1,3 +1,4 @@
+import ReferenceNotes from './ReferenceNotes.jsx';
 import {keyOptions,transpose,originalShift} from './music.mjs';
 import {youtubeId} from './metadata.mjs';
 import {published} from './published.mjs';
@@ -164,6 +165,7 @@ export default function Importer({catalog,Sheet,live,mergePublished}){
           </label>
         </div>
         {arr.originalKey&&originalShift(arr)!==0&&<p>Textul rămâne în {written}. Pe site, aranjamentul se deschide în {arr.originalKey}.</p>}
+        <ReferenceNotes key={arr.id}/>
         <label>Link YouTube (opțional)<input type="url" placeholder="https://youtu.be/…" value={arr.video||''} aria-invalid={invalidVideo} onChange={e=>edit({...arr,video:e.target.value})}/></label>
         {invalidVideo&&<p role="alert">Introdu un link YouTube valid sau lasă câmpul gol.</p>}
         {youtubeId(arr.video)&&<a href={'https://www.youtube.com/watch?v='+youtubeId(arr.video)} target="_blank" rel="noopener noreferrer">Verifică videoclipul pe YouTube</a>}

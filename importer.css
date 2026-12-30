@@ -28,3 +28,7 @@
 @media(max-width:600px){.pco .actions>*{flex-basis:100%}}
 .import-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:0 12px}
 .import-keys label{min-width:0}
+.reference-notes{margin:8px 0 22px}
+.reference-notes>div{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-width:340px;margin-top:9px}
+.reference-notes button{min-height:46px;padding:0;border:1px solid #b5cecb;border-bottom:3px solid #a1bfbc;border-radius:8px;color:var(--teal);background:#f7fbfa;font-size:17px;font-weight:600;touch-action:manipulation}
+.reference-notes button:active,.reference-notes button.sounding{background:var(--teal);color:white;border-color:var(--deep);transform:translateY(1px)}
