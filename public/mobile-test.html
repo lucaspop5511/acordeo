@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>Acordeo • Test mobil</title>
+<style>body{font:16px sans-serif}iframe{display:block;border:1px solid #ccc}</style>
+<h1>Test mobil</h1><p id="results"></p><iframe title="Acordeo" height="650" width="320" src="/"></iframe>
+<script>
+const frame=document.querySelector('iframe');
+frame.onload=async()=>{
+ const doc=frame.contentDocument;
+ const tick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ while(!doc.querySelector('.recent .song-row'))await tick();
+ doc.querySelector('.recent .link').click();
+ await tick();
+ const first=doc.querySelector('.catalog-page .song-row b');
+ const name=first.textContent;
+ for(const w of [320,360,375,390,414,430]){
+  frame.width=w;
+  await tick();
+  const actual=doc.documentElement.scrollWidth;
+  first.textContent='W'.repeat(120);
+  await tick();
+  const long=doc.documentElement.scrollWidth;
+  first.textContent=name;
+  document.getElementById('results').textContent+=w+'px '+(actual===w&&long===w?'OK':'eroare '+actual+' '+long)+' / ';
+ }
+ frame.width=375;
+}
+</script>
